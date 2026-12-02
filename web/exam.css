@@ -1,0 +1,346 @@
+/* USMLE Exam Look - main reviewer page.
+ *
+ * Everything is scoped under html.usmle-on, which exam.js only sets while a
+ * card from one of the chosen decks is on screen, so other decks render
+ * exactly as their note types define.
+ *
+ * Measurements and colors match the USMLE/NBME testing interface:
+ *   header        53px, #004976, 5px #00B5E2 stripe along the top
+ *   header text   bold 10pt Arial; item count + title #BEBEE2, rest white
+ *   content       white, black Arial 16px, 24px page margin
+ *
+ * Specificity notes: AnKing-style note types use
+ * `.night_mode .card { ... !important }` (0-2-0); `html.usmle-on
+ * body.card.card` is 0-3-2 so it wins regardless of tag order. The
+ * prettify note types read --card-bg / --text-fg / --font-family, so those
+ * variables are overridden too.
+ */
+
+html.usmle-on,
+html.usmle-on body,
+html.usmle-on body.card.card {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.usmle-on body.card.card {
+  margin: 0 !important;
+  padding: 86px 24px 24px 37px !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: var(--usmle-font-size, 16px) !important;
+  font-weight: 400 !important;
+  line-height: normal !important;
+  text-align: left !important;
+  --font-family: Arial, Helvetica, sans-serif !important;
+  --card-bg: #ffffff !important;
+  --text-fg: #000000 !important;
+  --text-fg-faint: #555555 !important;
+  --canvas: #ffffff !important;
+  --fg: #000000 !important;
+}
+
+/* Every bit of card text in Arial, like the exam. Icon fonts, MathJax and
+   SVG are left alone so they don't turn into boxes. */
+html.usmle-on #qa,
+html.usmle-on #qa *:not(i):not([class^="fa"]):not([class*=" fa"]):not(.material-icons):not(mjx-container):not(mjx-container *):not(svg):not(svg *):not(code):not(pre) {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+/* One text size everywhere (the exam has no headings or size changes). */
+html.usmle-on.usmle-uniform #qa .usmle-stem,
+html.usmle-on.usmle-uniform #qa .usmle-stem *:not(sup):not(sub):not(mjx-container):not(mjx-container *):not(svg):not(svg *) {
+  font-size: var(--usmle-font-size, 16px) !important;
+  line-height: normal !important;
+}
+html.usmle-on.usmle-uniform #qa .usmle-stem sup,
+html.usmle-on.usmle-uniform #qa .usmle-stem sub {
+  font-size: 75% !important;
+}
+
+/* The note type's own card panel (prettify family) flattened onto the page. */
+html.usmle-on .prettify-flashcard {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: none !important;
+  width: auto !important;
+  color: #000000 !important;
+  text-align: left !important;
+}
+
+/* "12.  " before the stem, laid out like the exam's ITSStemSequence cell. */
+html.usmle-on .usmle-item {
+  display: flex;
+  align-items: flex-start;
+}
+html.usmle-on .usmle-seq {
+  flex: none;
+  white-space: pre;
+}
+html.usmle-on .usmle-stem {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+html.usmle-on #qa img {
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+html.usmle-on hr#answer {
+  border: none !important;
+  border-top: 1px solid #c8c8c8 !important;
+  background: none !important;
+  height: 0 !important;
+  margin: 24px 0 !important;
+}
+
+/* Cloze: plain black on the question, and on the answer the same yellow
+   highlight the exam uses to mark the correct option. */
+html.usmle-on.usmle-plain-cloze #qa .cloze,
+html.usmle-on.usmle-plain-cloze #qa .cloze * {
+  color: #000000 !important;
+  background: none !important;
+}
+html.usmle-on.usmle-q.usmle-plain-cloze #qa .cloze {
+  font-weight: bold !important;
+}
+html.usmle-on.usmle-a.usmle-highlight #qa .cloze {
+  background-color: yellow !important;
+  font-weight: normal !important;
+}
+
+/* Anki's own flag/star icons; the header's Mark box replaces them. */
+html.usmle-on #_flag,
+html.usmle-on #_mark {
+  display: none !important;
+}
+
+html.usmle-on.usmle-paused #qa {
+  visibility: hidden !important;
+}
+
+/* ---------- exam chrome ---------- */
+
+#usmle-chrome { display: none; }
+html.usmle-on #usmle-chrome { display: block; }
+
+#usmle-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 53px;
+  background-color: #004976;
+  color: #ffffff;
+  font: bold 10pt Arial, Helvetica, sans-serif;
+  z-index: 2147483000;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  text-align: left;
+}
+#usmle-header::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background-color: #00b5e2;
+}
+#usmle-header * {
+  font: bold 10pt Arial, Helvetica, sans-serif !important;
+  line-height: normal !important;
+}
+#usmle-qnum {
+  position: absolute;
+  left: 10px;
+  top: 11px;
+  color: #bebee2;
+  white-space: nowrap;
+}
+#usmle-title {
+  position: absolute;
+  left: 30%;
+  width: 40%;
+  top: 14px;
+  text-align: center;
+  color: #bebee2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#usmle-title sup { font-size: 7pt !important; }
+#usmle-timer {
+  position: absolute;
+  right: 15px;
+  top: 11px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: default;
+}
+#usmle-mark {
+  position: absolute;
+  left: 10px;
+  top: 27px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#usmle-mark .usmle-markbox {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  background: #ffffff;
+  vertical-align: top;
+  text-align: center;
+  color: #000000;
+}
+#usmle-mark .usmle-markbox span {
+  display: none;
+  line-height: 17px !important;
+  font-weight: 900 !important;
+  color: #000000;
+}
+#usmle-mark.marked .usmle-markbox span { display: inline; }
+#usmle-mark .usmle-marktext {
+  display: inline-block;
+  position: relative;
+  top: 3px;
+  margin-left: 4px;
+}
+#usmle-section {
+  position: absolute;
+  left: 30%;
+  width: 40%;
+  top: 30px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Panels (lab values, calculator, help, pause) */
+.usmle-panel {
+  display: none;
+  position: fixed;
+  z-index: 2147483100;
+  background: #ffffff;
+  color: #000000;
+  font: 13px Arial, Helvetica, sans-serif;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  border: 1px solid #004976;
+  text-align: left;
+}
+.usmle-panel.open { display: flex; flex-direction: column; }
+.usmle-panel-bar {
+  flex: none;
+  height: 28px;
+  background: #004976;
+  color: #ffffff;
+  font: bold 10pt Arial, Helvetica, sans-serif;
+  display: flex;
+  align-items: center;
+  padding: 0 4px 0 10px;
+  cursor: move;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.usmle-panel-bar span { flex: 1; }
+.usmle-panel-x {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font: bold 16px Arial, sans-serif;
+  cursor: pointer;
+  padding: 0 6px;
+}
+
+#usmle-lab {
+  top: 53px;
+  right: 0;
+  bottom: 0;
+  width: 48%;
+  min-width: 420px;
+  border-top: none;
+  border-right: none;
+  border-bottom: none;
+}
+#usmle-lab .usmle-panel-bar { cursor: default; }
+#usmle-lab iframe { flex: 1; border: none; width: 100%; background: #ffffff; }
+
+#usmle-calc { top: 90px; right: 60px; width: 236px; }
+#usmle-calc .usmle-calc-body { padding: 8px; background: #e9edf2; }
+#usmle-calc-display {
+  background: #ffffff;
+  border: 1px solid #8a96a3;
+  height: 34px;
+  font: 20px Arial, sans-serif;
+  text-align: right;
+  padding: 4px 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+  margin-bottom: 8px;
+  white-space: nowrap;
+}
+#usmle-calc .usmle-keys {
+  display: grid;
+  grid-auto-rows: 34px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+#usmle-calc .usmle-keys button {
+  height: 34px;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: normal !important;
+  font: bold 14px Arial, sans-serif;
+  background: #ffffff;
+  border: 1px solid #a7b1bc;
+  border-radius: 3px;
+  cursor: pointer;
+  color: #000000;
+}
+#usmle-calc .usmle-keys button:active { background: #d5dde6; }
+#usmle-calc .usmle-keys button.op { background: #dfe6ee; }
+
+#usmle-help { top: 110px; left: 50%; width: 460px; margin-left: -230px; }
+#usmle-help .usmle-help-body { padding: 14px 18px; line-height: 1.55; }
+#usmle-help table { border-collapse: collapse; width: 100%; }
+#usmle-help td { padding: 3px 6px; vertical-align: top; }
+#usmle-help td:first-child { font-weight: bold; white-space: nowrap; width: 38%; }
+
+#usmle-pause {
+  top: 53px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border: none;
+  box-shadow: none;
+  align-items: center;
+  justify-content: center;
+}
+#usmle-pause .usmle-pause-box {
+  border: 1px solid #004976;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+  min-width: 340px;
+}
+#usmle-pause .usmle-pause-box { flex: none; }
+#usmle-pause .usmle-pause-body { padding: 22px; text-align: center; font: 15px Arial, sans-serif; }
+#usmle-pause button.usmle-resume {
+  margin-top: 16px;
+  font: bold 13px Arial, sans-serif;
+  background: #004976;
+  color: #ffffff;
+  border: none;
+  padding: 8px 22px;
+  border-radius: 3px;
+  cursor: pointer;
+}

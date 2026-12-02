@@ -1,0 +1,290 @@
+"""USMLE Exam Look - makes reviews in chosen decks look like the USMLE exam.
+
+For cards from the decks picked in the settings (subdecks included), the
+reviewer is dressed up like the USMLE/NBME testing interface:
+
+  * the blue header: "Exam Section 1 Item: 12 of 40", the title, a Mark box
+    and a "Time Remaining" countdown for the block;
+  * a white page with the card's own content in black Arial 16px, where the
+    question stem normally sits (no fake answer choices - it is still the
+    flashcard, just in the exam's frame);
+  * the blue control bar along the bottom: Previous / Next, Lab Values (the
+    standard USMLE reference ranges), Calculator, Review, Help, Pause. Anki's own
+    grade buttons sit in the middle of it once the answer is shown.
+
+Nothing here touches scheduling: grading still goes through Anki's own
+"ease" commands, and Mark just toggles a card flag.
+"""
+
+import json
+import time
+from typing import Optional
+
+from aqt import gui_hooks, mw
+from aqt.qt import QAction, QWidget, qconnect
+from aqt.reviewer import Reviewer, ReviewerBottomBar
+
+ADDON = __name__
+WEB = f"/_addons/{ADDON}/web/"
+
+mw.addonManager.setWebExports(ADDON, r"web/.*\.(css|js|html)")
+
+DEFAULTS = {
+    "enabled": True,
+    "decks": [],
+    "block_size": 40,
+    "block_minutes": 60,
+    "header_title": "Practice Exam",
+    "section_title": "",
+    "mark_flag": 1,
+    "hide_anki_top_bar": True,
+    "show_item_number": True,
+    "uniform_text_size": True,
+    "font_size_px": 16,
+    "plain_cloze": True,
+    "highlight_cloze_answer": True,
+}
+
+
+def cfg() -> dict:
+    c = dict(DEFAULTS)
+    c.update(mw.addonManager.getConfig(ADDON) or {})
+    return c
+
+
+# ---------------------------------------------------------------------------
+# Which cards get the exam look
+# ---------------------------------------------------------------------------
+
+
+def _deck_names_for(card) -> list:
+    names = []
+    for did in {card.did, card.odid}:
+        if did:
+            name = mw.col.decks.name_if_exists(did)
+            if name:
+                names.append(name)
+    return names
+
+
+def is_exam_card(card, c: Optional[dict] = None) -> bool:
+    c = c or cfg()
+    if not c.get("enabled", True) or card is None:
+        return False
+    chosen = [d.strip() for d in c.get("decks") or [] if d and d.strip()]
+    if not chosen:
+        return False
+    for name in _deck_names_for(card):
+        for d in chosen:
+            if name == d or name.startswith(d + "::"):
+                return True
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Block state: item counter + block timer. Reset each time a study session
+# starts, so every session begins at "Exam Section 1 Item: 1".
+# ---------------------------------------------------------------------------
+
+
+class Session:
+    def __init__(self) -> None:
+        self.items_done = 0
+        self.block_start: Optional[float] = None
+        self.paused_total = 0.0
+        self.paused_since: Optional[float] = None
+
+    def block_size(self) -> int:
+        return max(1, int(cfg().get("block_size", 40) or 40))
+
+
+S = Session()
+_toolbar_hidden_by_us = False
+
+
+def _now_ms() -> float:
+    return time.time() * 1000.0
+
+
+def _state_for(card, side: str, c: dict) -> dict:
+    size = S.block_size()
+    if S.block_start is None:
+        S.block_start = _now_ms()
+        S.paused_total = 0.0
+        S.paused_since = None
+    section_title = (c.get("section_title") or "").strip()
+    if not section_title:
+        names = _deck_names_for(card)
+        section_title = names[0].split("::")[-1] if names else ""
+    return {
+        "side": side,
+        "item": S.items_done % size + 1,
+        "total": size,
+        "section": S.items_done // size + 1,
+        "title": c.get("header_title", ""),
+        "sectionTitle": section_title,
+        "blockStart": S.block_start,
+        "blockMs": float(c.get("block_minutes", 60) or 60) * 60_000.0,
+        "pausedTotal": S.paused_total,
+        "pausedSince": S.paused_since,
+        "marked": card.user_flag() == int(c.get("mark_flag", 1) or 0)
+        and int(c.get("mark_flag", 1) or 0) != 0,
+        "labUrl": WEB + "lab-values.html",
+        "uniform": bool(c.get("uniform_text_size", True)),
+        "fontSize": int(c.get("font_size_px", 16) or 16),
+        "plainCloze": bool(c.get("plain_cloze", True)),
+        "highlight": bool(c.get("highlight_cloze_answer", True)),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Hooks
+# ---------------------------------------------------------------------------
+
+
+def on_webview_will_set_content(web_content, context) -> None:
+    if isinstance(context, Reviewer):
+        web_content.css.append(WEB + "exam.css")
+        web_content.js.append(WEB + "exam.js")
+    elif isinstance(context, ReviewerBottomBar):
+        web_content.css.append(WEB + "bottom.css")
+        web_content.js.append(WEB + "icons.js")
+        web_content.js.append(WEB + "bottom.js")
+
+
+def on_card_will_show(text: str, card, kind: str) -> str:
+    if kind not in ("reviewQuestion", "reviewAnswer"):
+        return text
+    c = cfg()
+    if not is_exam_card(card, c):
+        return text + "<script>window.USMLE&&USMLE.off();</script>"
+    side = "q" if kind == "reviewQuestion" else "a"
+    state = _state_for(card, side, c)
+    script = f"<script>window.USMLE&&USMLE.card({json.dumps(state)});</script>"
+    seq = ""
+    if c.get("show_item_number", True):
+        seq = f'<div class="usmle-seq">{state["item"]}.&nbsp;&nbsp;</div>'
+    return f'{script}<div class="usmle-item">{seq}<div class="usmle-stem">{text}</div></div>'
+
+
+def _sync_bars(side: str) -> None:
+    """Bottom bar + Anki's top toolbar, for the card now on screen."""
+    global _toolbar_hidden_by_us
+    rev = mw.reviewer
+    card = rev.card
+    c = cfg()
+    on = is_exam_card(card, c)
+    try:
+        rev.bottom.web.eval(
+            f"window.USMLEBottom&&USMLEBottom.set({json.dumps({'on': on, 'side': side, 'paused': S.paused_since is not None, 'item': S.items_done % S.block_size() + 1})});"
+        )
+    except Exception:
+        pass
+    if on and c.get("hide_anki_top_bar", True):
+        # Anki's own toolbarWeb.hide() only flags/collapses it with CSS and is
+        # undone by its hover logic; hide the widget itself instead.
+        if QWidget.isVisible(mw.toolbarWeb):
+            QWidget.hide(mw.toolbarWeb)
+        _toolbar_hidden_by_us = True
+    else:
+        _restore_toolbar()
+
+
+def _restore_toolbar() -> None:
+    global _toolbar_hidden_by_us
+    if _toolbar_hidden_by_us:
+        _toolbar_hidden_by_us = False
+        QWidget.show(mw.toolbarWeb)
+
+
+def on_show_question(card) -> None:
+    _sync_bars("q")
+
+
+def on_show_answer(card) -> None:
+    _sync_bars("a")
+
+
+def on_answer_card(reviewer, card, ease) -> None:
+    if not is_exam_card(card):
+        return
+    S.items_done += 1
+    if S.items_done % S.block_size() == 0:
+        # next card starts a fresh block with a full clock
+        S.block_start = None
+        S.paused_total = 0.0
+        S.paused_since = None
+
+
+def on_state_did_change(new_state: str, old_state: str) -> None:
+    if new_state == "review" and old_state != "review":
+        global S
+        S = Session()
+    if old_state == "review" and new_state != "review":
+        _restore_toolbar()
+
+
+def _toggle_pause() -> None:
+    now = _now_ms()
+    if S.paused_since is None:
+        S.paused_since = now
+    else:
+        S.paused_total += now - S.paused_since
+        S.paused_since = None
+    paused = S.paused_since is not None
+    side = "a" if mw.reviewer.state == "answer" else "q"
+    mw.reviewer.bottom.web.eval(
+        f"window.USMLEBottom&&USMLEBottom.set({json.dumps({'on': True, 'side': side, 'paused': paused, 'item': S.items_done % S.block_size() + 1})});"
+    )
+    mw.reviewer.web.eval(
+        "window.USMLE&&USMLE.setPaused(%s,%s,%s);"
+        % (json.dumps(paused), json.dumps(S.paused_total), json.dumps(S.paused_since))
+    )
+
+
+def on_js_message(handled, message, context):
+    if not isinstance(message, str) or not message.startswith("usmle:"):
+        return handled
+    if not isinstance(context, (Reviewer, ReviewerBottomBar)):
+        return handled
+    command = message[len("usmle:"):]
+    rev = mw.reviewer
+    if rev.card is None:
+        return (True, None)
+    if command == "mark":
+        flag = int(cfg().get("mark_flag", 1) or 0)
+        if flag:
+            rev.set_flag_on_current_card(flag)
+    elif command in ("lab", "calc", "help"):
+        rev.web.eval(f"window.USMLE&&USMLE.toggle({json.dumps(command)});")
+    elif command == "pause":
+        _toggle_pause()
+    return (True, None)
+
+
+gui_hooks.webview_will_set_content.append(on_webview_will_set_content)
+gui_hooks.card_will_show.append(on_card_will_show)
+gui_hooks.reviewer_did_show_question.append(on_show_question)
+gui_hooks.reviewer_did_show_answer.append(on_show_answer)
+gui_hooks.reviewer_did_answer_card.append(on_answer_card)
+gui_hooks.state_did_change.append(on_state_did_change)
+gui_hooks.webview_did_receive_js_message.append(on_js_message)
+
+
+# ---------------------------------------------------------------------------
+# Settings
+# ---------------------------------------------------------------------------
+
+
+def open_settings() -> None:
+    from .settings_dialog import SettingsDialog
+
+    dialog = SettingsDialog(mw, cfg(), sorted(d.name for d in mw.col.decks.all_names_and_ids()))
+    if dialog.exec():
+        mw.addonManager.writeConfig(ADDON, dialog.result_config())
+
+
+_action = QAction("USMLE Exam Look: Settings...", mw)
+qconnect(_action.triggered, open_settings)
+mw.form.menuTools.addAction(_action)
+mw.addonManager.setConfigAction(ADDON, open_settings)

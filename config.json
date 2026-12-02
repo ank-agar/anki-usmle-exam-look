@@ -1,0 +1,15 @@
+{
+    "enabled": true,
+    "decks": [],
+    "block_size": 40,
+    "block_minutes": 60,
+    "header_title": "Practice Exam",
+    "section_title": "",
+    "mark_flag": 1,
+    "hide_anki_top_bar": true,
+    "show_item_number": true,
+    "uniform_text_size": true,
+    "font_size_px": 16,
+    "plain_cloze": true,
+    "highlight_cloze_answer": true
+}

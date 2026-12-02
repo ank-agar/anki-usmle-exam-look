@@ -1,0 +1,110 @@
+/* USMLE Exam Look - Anki's bottom bar restyled as the exam control panel.
+ * Real client: 50px tall, #004976, buttons = 23px gradient circle icon over a
+ * bold 9pt Arial white label. Button x-positions below are the client's own
+ * (left group from 10px; right group from a 35%-wide box 10px from the right).
+ */
+
+#usmle-cp { display: none; }
+
+html.usmle-on,
+html.usmle-on body {
+  background: #004976 !important;
+}
+html.usmle-on #outer {
+  visibility: hidden !important;
+}
+html.usmle-on body {
+  min-height: 50px;
+}
+
+html.usmle-on #usmle-cp {
+  display: block;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  min-height: 50px;
+  background: #004976;
+  color: #ffffff;
+  z-index: 2147483000;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+#ucp-left {
+  position: absolute;
+  left: 10px;
+  top: 0;
+  height: 50px;
+  width: 40%;
+}
+#ucp-right {
+  position: absolute;
+  right: 10px;
+  top: 0;
+  height: 50px;
+  width: 35%;
+}
+#ucp-mid {
+  position: absolute;
+  /* centered in the gap between Next (ends at 173px) and Lab Values
+     (starts at 65% - 60px) */
+  left: calc(32.5% + 56px);
+  top: 0;
+  height: 50px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+}
+
+.ucp-btn {
+  position: absolute;
+  top: 5px;
+  height: 38px;
+  padding: 0;
+  margin: 0;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+  font: bold 9pt Arial, Helvetica, sans-serif !important;
+  text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
+  min-width: 0 !important;
+}
+.ucp-btn svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  margin: 0 auto;
+  padding-bottom: 1px;
+}
+.ucp-btn span { position: relative; }
+.ucp-btn.disabled { opacity: 0.45; cursor: default; }
+.ucp-btn:focus-visible span { text-decoration: underline; }
+
+#ucp-mid .ucp-btn {
+  position: relative;
+  min-width: 46px;
+}
+#ucp-mid .ucp-btn .ucp-ivl {
+  font-weight: normal !important;
+  opacity: 0.85;
+  margin-left: 3px;
+}
+
+/* exact client offsets */
+#ucp-prev  { left: 33px;  width: 75px; }
+#ucp-next  { left: 123px; width: 40px; }
+#ucp-lab   { left: -50px; width: 80px; }
+#ucp-calc  { left: 40px;  width: 70px; }
+#ucp-review{ left: 114px; width: 65px; }
+#ucp-help  { left: 198px; width: 50px; }
+#ucp-pause { left: 251px; width: 80px; }
+
+/* while paused only Pause (to resume) stays usable */
+#usmle-cp.paused .ucp-btn:not(#ucp-pause) { opacity: 0.45; pointer-events: none; }

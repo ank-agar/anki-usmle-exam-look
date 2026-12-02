@@ -1,0 +1,5 @@
+temp/
+dist/
+__pycache__/
+meta.json
+.DS_Store
