@@ -58,7 +58,7 @@
 
   var CHROME_HTML =
     '<div id="usmle-header" role="banner">' +
-    '  <div id="usmle-qnum"></div>' +
+    '  <div id="usmle-qnum"><span id="usmle-qtext"></span><span id="usmle-counts"></span></div>' +
     '  <div id="usmle-title"></div>' +
     '  <div id="usmle-timer">Time Remaining:<br><span id="usmle-time"></span></div>' +
     '  <div id="usmle-mark" role="checkbox" aria-checked="false" title="Mark for Review">' +
@@ -270,8 +270,21 @@
     observe();
     stripNight();
 
-    $("usmle-qnum").textContent =
+    $("usmle-qtext").textContent =
       "Exam Section " + st.section + " Item: " + st.item + " of " + st.total;
+    var countsEl = $("usmle-counts");
+    if (st.counts && st.counts.length === 3) {
+      var cls = ["usmle-c-new", "usmle-c-learn", "usmle-c-review"];
+      countsEl.innerHTML = st.counts
+        .map(function (n, i) {
+          return '<span class="' + cls[i] + (i === st.countIdx ? " usmle-c-cur" : "") + '">' + n + "</span>";
+        })
+        .join('<span class="usmle-c-plus"> + </span>');
+      countsEl.style.display = "";
+    } else {
+      countsEl.innerHTML = "";
+      countsEl.style.display = "none";
+    }
     $("usmle-title").innerHTML = esc(st.title).replace(/®/g, "<sup>&reg;</sup>");
     $("usmle-section").textContent = st.sectionTitle || "";
     setMarked(st.marked);

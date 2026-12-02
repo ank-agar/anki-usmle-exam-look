@@ -159,6 +159,14 @@ html.usmle-on #usmle-chrome { display: block; }
   color: #bebee2;
   white-space: nowrap;
 }
+/* Anki's remaining-card counts (new + learning + review), in lighter
+   versions of Anki's blue/red/green so they read on the dark header. */
+#usmle-counts { margin-left: 18px; }
+#usmle-counts .usmle-c-new { color: #93c5fd; }
+#usmle-counts .usmle-c-learn { color: #fca5a5; }
+#usmle-counts .usmle-c-review { color: #86efac; }
+#usmle-counts .usmle-c-plus { color: #bebee2; }
+#usmle-counts .usmle-c-cur { text-decoration: underline; }
 #usmle-title {
   position: absolute;
   left: 30%;

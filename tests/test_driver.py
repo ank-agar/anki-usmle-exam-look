@@ -116,6 +116,8 @@ PROBE = r"""
     htmlClass: document.documentElement.className, bodyClass: document.body.className,
     body: cs('body',P), header: cs('#usmle-header',P), qnum: cs('#usmle-qnum',P),
     qnumText: (document.getElementById('usmle-qnum')||{}).textContent,
+    counts: (document.getElementById('usmle-counts')||{}).innerHTML,
+    countsColor: cs('#usmle-counts .usmle-c-new',['color']),
     title: (document.getElementById('usmle-title')||{}).textContent,
     time: (document.getElementById('usmle-time')||{}).textContent,
     section: (document.getElementById('usmle-section')||{}).textContent,

@@ -116,8 +116,18 @@ def _state_for(card, side: str, c: dict) -> dict:
     if not section_title:
         names = _deck_names_for(card)
         section_title = names[0].split("::")[-1] if names else ""
+    counts, count_idx = None, None
+    try:
+        # same numbers Anki normally shows under the card (if "Show remaining
+        # card count" is on in Preferences)
+        if mw.col.conf.get("dueCounts", True) and getattr(mw.reviewer, "_v3", None):
+            count_idx, counts = mw.reviewer._v3.counts()
+    except Exception:
+        counts, count_idx = None, None
     return {
         "side": side,
+        "counts": counts,
+        "countIdx": count_idx,
         "item": S.items_done % size + 1,
         "total": size,
         "section": S.items_done // size + 1,
