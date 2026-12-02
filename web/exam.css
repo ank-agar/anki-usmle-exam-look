@@ -86,11 +86,6 @@ html.usmle-on .usmle-stem {
   min-width: 0;
 }
 
-html.usmle-on #qa img {
-  max-width: 100% !important;
-  height: auto !important;
-}
-
 html.usmle-on hr#answer {
   border: none !important;
   border-top: 1px solid #c8c8c8 !important;

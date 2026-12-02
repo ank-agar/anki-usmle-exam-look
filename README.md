@@ -12,7 +12,7 @@ Your card's text goes where the question would be on the exam. There are no fake
 
 - The header shows "Exam Section 1 Item: 12 of 40", a Mark box, and a Time Remaining countdown. A block is 40 cards and 60 minutes unless you change it, and the next block starts with a fresh clock.
 - Mark puts a flag on the card (red unless you pick another color), so you can pull up your marked cards later in the Browser by searching `flag:1`.
-- Card text is black Arial on white, like the exam, even if you normally use night mode. On the back of a cloze card, the answer is highlighted in yellow, the way the exam highlights the correct choice when you review a block.
+- Card text is black Arial on white, like the exam, even if you normally use night mode. Cloze answers show in plain black bold. If you want them highlighted in yellow, the way the exam marks the correct choice when you review a block, turn that on in the settings.
 - The bottom bar has Previous, Next, Lab Values, Calculator, Review, Help and Pause. Next shows the answer. Lab Values opens the standard USMLE reference ranges in a side panel. Pause stops the clock and hides the card until you resume. Review opens Anki's More menu (bury, suspend, edit and so on). Previous doesn't do anything, because Anki can't go back to the last card.
 - Once the answer is showing, Again, Hard, Good and Easy sit in the middle of the bottom bar with their next intervals.
 - Your keyboard shortcuts work the same as before. Space shows the answer and 1 to 4 grade the card.

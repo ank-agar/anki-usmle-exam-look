@@ -110,7 +110,7 @@ class SettingsDialog(QDialog):
         self._plain_cloze = QCheckBox("Cloze deletions in plain black")
         self._plain_cloze.setChecked(bool(config.get("plain_cloze", True)))
         self._highlight = QCheckBox("Highlight the cloze answer in yellow (like the exam's correct answer)")
-        self._highlight.setChecked(bool(config.get("highlight_cloze_answer", True)))
+        self._highlight.setChecked(bool(config.get("highlight_cloze_answer", False)))
         for w in (self._hide_top, self._item_num, self._uniform, self._plain_cloze, self._highlight):
             dv.addWidget(w)
         size_row = QHBoxLayout()

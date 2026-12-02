@@ -9,4 +9,4 @@ Easiest: **Tools -> USMLE Exam Look: Settings...** (the add-on's Config button o
 - **hide_anki_top_bar**: hide Anki's Decks/Add/Browse toolbar while on exam cards.
 - **show_item_number**: "12." before the card text.
 - **uniform_text_size** / **font_size_px**: one text size everywhere (the exam uses 16 px).
-- **plain_cloze** / **highlight_cloze_answer**: cloze in plain black; answer highlighted yellow like the exam's correct option.
+- **plain_cloze** / **highlight_cloze_answer**: cloze in plain black; answer highlighted yellow like the exam's correct option (off by default).

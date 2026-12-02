@@ -42,7 +42,7 @@ DEFAULTS = {
     "uniform_text_size": True,
     "font_size_px": 16,
     "plain_cloze": True,
-    "highlight_cloze_answer": True,
+    "highlight_cloze_answer": False,
 }
 
 
@@ -133,7 +133,7 @@ def _state_for(card, side: str, c: dict) -> dict:
         "uniform": bool(c.get("uniform_text_size", True)),
         "fontSize": int(c.get("font_size_px", 16) or 16),
         "plainCloze": bool(c.get("plain_cloze", True)),
-        "highlight": bool(c.get("highlight_cloze_answer", True)),
+        "highlight": bool(c.get("highlight_cloze_answer", False)),
     }
 
 
