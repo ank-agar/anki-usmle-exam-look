@@ -117,6 +117,9 @@ PROBE = r"""
     body: cs('body',P), header: cs('#usmle-header',P), qnum: cs('#usmle-qnum',P),
     qnumText: (document.getElementById('usmle-qnum')||{}).textContent,
     counts: (document.getElementById('usmle-counts')||{}).innerHTML,
+    navRows: document.querySelectorAll('#usmle-nav .usmle-nav-row').length,
+    navCurrent: [].map.call(document.querySelectorAll('#usmle-nav .usmle-nav-row'), function(r){return r.classList.contains('current')?1:0}).indexOf(1),
+    nav: cs('#usmle-nav',['display']), marked: (document.getElementById('usmle-mark')||{className:''}).className,
     countsColor: cs('#usmle-counts .usmle-c-new',['color']),
     title: (document.getElementById('usmle-title')||{}).textContent,
     time: (document.getElementById('usmle-time')||{}).textContent,
@@ -142,6 +145,12 @@ RESULTS = {}
 
 
 def probe(name, then):
+    if mw.state != "review":
+        RESULTS[name] = {"state": mw.state}
+        grab(name)
+        then()
+        return
+
     def got_main(res):
         RESULTS[name] = {"main": json.loads(res) if res else None}
 
@@ -181,10 +190,14 @@ def steps():
         ("05-pause", lambda: (mw.reviewer.web.eval("USMLE.toggle('calc', false)"), mw.reviewer.web.eval("pycmd('usmle:pause')"))),
         ("06-mark", lambda: (mw.reviewer.web.eval("pycmd('usmle:pause')"), mw.reviewer.web.eval("document.getElementById('usmle-mark').click()"))),
         ("07-q2", lambda: mw.reviewer._answerCard(3)),
+        ("07u-undo", lambda: (__import__('aqt.operations.collection', fromlist=['undo']).undo(parent=mw), later(800, mw.reviewer.refresh_if_needed))),
+        ("07v-answer", lambda: mw.reviewer._getTypedAnswer()),
+        ("07w-reanswer", lambda: mw.reviewer._answerCard(3)),
         ("08-a2", lambda: mw.reviewer._getTypedAnswer()),
         ("09-q3", lambda: mw.reviewer._answerCard(3)),
         ("10-a3", lambda: mw.reviewer._getTypedAnswer()),
         ("11-control", lambda: mw.reviewer._answerCard(3)),
+        ("13-decks", lambda: mw.reviewer.bottom.web.eval("document.getElementById('ucp-decks').click()")),
     ]
 
     def run(i):
@@ -208,7 +221,7 @@ def finish():
         d.deleteLater()
     except Exception:
         log("SETTINGS ERROR", traceback.format_exc())
-    log("flag of first card:", [ (c.id, c.user_flag()) for c in [mw.col.get_card(cid) for cid in mw.col.find_cards("tag:usmle_test")]])
+    log("marked notes:", len(mw.col.find_notes("tag:marked")), "| state after Decks:", mw.state)
     log("done")
     later(500, mw.close)
 

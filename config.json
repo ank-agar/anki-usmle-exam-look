@@ -5,7 +5,7 @@
     "block_minutes": 60,
     "header_title": "Practice Exam",
     "section_title": "",
-    "mark_flag": 1,
+    "show_progress_pane": true,
     "hide_anki_top_bar": true,
     "show_item_number": true,
     "uniform_text_size": true,

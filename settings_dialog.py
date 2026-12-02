@@ -4,7 +4,6 @@ from typing import List
 
 from aqt.qt import (
     QCheckBox,
-    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
@@ -22,16 +21,6 @@ from aqt.qt import (
 
 ROLE = Qt.ItemDataRole.UserRole
 
-FLAGS = [
-    (0, "None (Mark is visual only)"),
-    (1, "Red"),
-    (2, "Orange"),
-    (3, "Green"),
-    (4, "Blue"),
-    (5, "Pink"),
-    (6, "Turquoise"),
-    (7, "Purple"),
-]
 
 
 class SettingsDialog(QDialog):
@@ -90,12 +79,6 @@ class SettingsDialog(QDialog):
         self._section = QLineEdit(config.get("section_title", ""))
         self._section.setPlaceholderText("(blank = the card's deck name)")
         form.addRow("Line under the title:", self._section)
-        self._flag = QComboBox()
-        for value, label in FLAGS:
-            self._flag.addItem(label, value)
-        idx = [v for v, _ in FLAGS].index(int(config.get("mark_flag", 1))) if int(config.get("mark_flag", 1)) in [v for v, _ in FLAGS] else 1
-        self._flag.setCurrentIndex(idx)
-        form.addRow("Mark sets flag:", self._flag)
         layout.addWidget(opts)
 
         # -- display options
@@ -103,6 +86,8 @@ class SettingsDialog(QDialog):
         dv = QVBoxLayout(disp)
         self._hide_top = QCheckBox("Hide Anki's top toolbar while in exam decks")
         self._hide_top.setChecked(bool(config.get("hide_anki_top_bar", True)))
+        self._pane = QCheckBox("Show the list of cards done this session on the left")
+        self._pane.setChecked(bool(config.get("show_progress_pane", True)))
         self._item_num = QCheckBox('Show the item number before the card ("12.")')
         self._item_num.setChecked(bool(config.get("show_item_number", True)))
         self._uniform = QCheckBox("Same text size everywhere, like the exam")
@@ -111,7 +96,7 @@ class SettingsDialog(QDialog):
         self._plain_cloze.setChecked(bool(config.get("plain_cloze", True)))
         self._highlight = QCheckBox("Highlight the cloze answer in yellow (like the exam's correct answer)")
         self._highlight.setChecked(bool(config.get("highlight_cloze_answer", False)))
-        for w in (self._hide_top, self._item_num, self._uniform, self._plain_cloze, self._highlight):
+        for w in (self._hide_top, self._pane, self._item_num, self._uniform, self._plain_cloze, self._highlight):
             dv.addWidget(w)
         size_row = QHBoxLayout()
         size_row.addWidget(QLabel("Text size:"))
@@ -170,7 +155,7 @@ class SettingsDialog(QDialog):
                 "block_minutes": self._block_minutes.value(),
                 "header_title": self._title.text(),
                 "section_title": self._section.text(),
-                "mark_flag": self._flag.currentData(),
+                "show_progress_pane": self._pane.isChecked(),
                 "hide_anki_top_bar": self._hide_top.isChecked(),
                 "show_item_number": self._item_num.isChecked(),
                 "uniform_text_size": self._uniform.isChecked(),

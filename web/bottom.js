@@ -53,17 +53,12 @@
     document.body.appendChild(cp);
 
     var left = cp.querySelector("#ucp-left");
-    left.appendChild(button("ucp-prev", "Previous", "Previous", function () {}));
-    left.appendChild(
-      button("ucp-next", "Next", "Next", function () {
-        if (B.side === "q") cmd("ans");
-      })
-    );
+    left.appendChild(button("ucp-decks", "End", "Decks", function () { cmd("usmle:decks"); }));
 
     var right = cp.querySelector("#ucp-right");
     right.appendChild(button("ucp-lab", "LabValues", "Lab Values", function () { cmd("usmle:lab"); }));
     right.appendChild(button("ucp-calc", "Calculator", "Calculator", function () { cmd("usmle:calc"); }));
-    right.appendChild(button("ucp-review", "Review", "Review", function () { cmd("more"); }));
+    right.appendChild(button("ucp-more", "Review", "More", function () { cmd("more"); }));
     right.appendChild(button("ucp-help", "Help", "Help", function () { cmd("usmle:help"); }));
     right.appendChild(button("ucp-pause", "Pause", "Pause", function () { cmd("usmle:pause"); }));
 
@@ -77,7 +72,11 @@
     var mid = document.getElementById("ucp-mid");
     if (!mid) return;
     mid.innerHTML = "";
-    if (!B.on || B.side !== "a") return;
+    if (!B.on) return;
+    if (B.side === "q") {
+      mid.appendChild(button("ucp-show", "Next", "Show Answer", function () { cmd("ans"); }));
+      return;
+    }
     var src = document.querySelectorAll("#middle button[data-ease]");
     src.forEach(function (orig) {
       var n = orig.getAttribute("data-ease");
@@ -107,10 +106,6 @@
     build();
     var cp = document.getElementById("usmle-cp");
     if (cp) cp.classList.toggle("paused", !!s.paused);
-    var next = document.getElementById("ucp-next");
-    if (next) next.classList.toggle("disabled", B.side !== "q");
-    var prev = document.getElementById("ucp-prev");
-    if (prev) prev.classList.toggle("disabled", (s.item || 1) <= 1);
     syncGrades();
   };
 })();

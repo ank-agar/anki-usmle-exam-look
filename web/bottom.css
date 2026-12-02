@@ -49,9 +49,9 @@ html.usmle-on #usmle-cp {
 }
 #ucp-mid {
   position: absolute;
-  /* centered in the gap between Next (ends at 173px) and Lab Values
+  /* centered in the gap between Decks (ends at 93px) and Lab Values
      (starts at 65% - 60px) */
-  left: calc(32.5% + 56px);
+  left: calc(32.5% + 16px);
   top: 0;
   height: 50px;
   transform: translateX(-50%);
@@ -98,13 +98,12 @@ html.usmle-on #usmle-cp {
 }
 
 /* exact client offsets */
-#ucp-prev  { left: 33px;  width: 75px; }
-#ucp-next  { left: 123px; width: 40px; }
+#ucp-decks { left: 33px;  width: 60px; }
 #ucp-lab   { left: -50px; width: 80px; }
 #ucp-calc  { left: 40px;  width: 70px; }
-#ucp-review{ left: 114px; width: 65px; }
+#ucp-more  { left: 114px; width: 65px; }
 #ucp-help  { left: 198px; width: 50px; }
 #ucp-pause { left: 251px; width: 80px; }
 
 /* while paused only Pause (to resume) stays usable */
-#usmle-cp.paused .ucp-btn:not(#ucp-pause) { opacity: 0.45; pointer-events: none; }
+#usmle-cp.paused .ucp-btn:not(#ucp-pause):not(#ucp-decks) { opacity: 0.45; pointer-events: none; }

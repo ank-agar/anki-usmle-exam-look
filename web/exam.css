@@ -228,6 +228,39 @@ html.usmle-on #usmle-chrome { display: block; }
   text-overflow: ellipsis;
 }
 
+/* Left pane: cards answered this session, current one highlighted */
+#usmle-nav {
+  display: none;
+  position: fixed;
+  top: 53px;
+  left: 0;
+  bottom: 0;
+  width: 64px;
+  overflow-y: auto;
+  background: #f2f2f2;
+  border-right: 1px solid #c4c4c4;
+  z-index: 2147482900;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html.usmle-on.usmle-nav-on #usmle-nav { display: block; }
+#usmle-nav .usmle-nav-row {
+  height: 26px;
+  line-height: 26px;
+  text-align: center;
+  font: 13px Arial, Helvetica, sans-serif;
+  color: #000000;
+  cursor: default;
+}
+#usmle-nav .usmle-nav-row:nth-child(even) { background: #e4e4e4; }
+#usmle-nav .usmle-nav-row.current {
+  background: #004976;
+  color: #ffffff;
+  font-weight: bold;
+}
+html.usmle-on.usmle-nav-on body.card.card { padding-left: 101px !important; }
+html.usmle-on.usmle-nav-on #usmle-pause { left: 65px; }
+
 /* Panels (lab values, calculator, help, pause) */
 .usmle-panel {
   display: none;

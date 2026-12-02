@@ -66,6 +66,7 @@
     "  </div>" +
     '  <div id="usmle-section"></div>' +
     "</div>" +
+    '<div id="usmle-nav" aria-label="Cards done this session"></div>' +
     '<div id="usmle-lab" class="usmle-panel">' +
     '  <div class="usmle-panel-bar"><span>Lab Values</span><button class="usmle-panel-x" data-close="lab">&#10005;</button></div>' +
     "  <iframe></iframe>" +
@@ -77,12 +78,13 @@
     '<div id="usmle-help" class="usmle-panel">' +
     '  <div class="usmle-panel-bar"><span>Help</span><button class="usmle-panel-x" data-close="help">&#10005;</button></div>' +
     '  <div class="usmle-help-body"><table>' +
-    "    <tr><td>Space / Enter</td><td>Next (show the answer)</td></tr>" +
+    "    <tr><td>Space / Enter</td><td>Show the answer</td></tr>" +
     "    <tr><td>1 / 2 / 3 / 4</td><td>Again / Hard / Good / Easy</td></tr>" +
-    "    <tr><td>Mark (top left)</td><td>Flags the card so you can find it later in the Browser</td></tr>" +
+    "    <tr><td>Mark (top left)</td><td>Anki's Mark (same as *). Find marked cards in the Browser with tag:marked</td></tr>" +
     "    <tr><td>Lab Values</td><td>The standard USMLE reference ranges</td></tr>" +
     "    <tr><td>Pause</td><td>Stops the block timer and hides the card</td></tr>" +
-    "    <tr><td>Review</td><td>Anki's More menu (bury, suspend, edit...)</td></tr>" +
+    "    <tr><td>More</td><td>Anki's More menu (bury, suspend, flag...)</td></tr>" +
+    "    <tr><td>Decks</td><td>Back to the deck list (same as D)</td></tr>" +
     "    <tr><td>E / U</td><td>Edit card / Undo, as usual</td></tr>" +
     "  </table></div>" +
     "</div>" +
@@ -255,6 +257,29 @@
     el.setAttribute("aria-checked", m ? "true" : "false");
   }
 
+  // ---- progress pane: one row per card answered this session, plus the
+  // current card. Not clickable (Anki can't jump back to a card). ----------
+  function renderNav(st) {
+    var nav = $("usmle-nav");
+    html.classList.toggle("usmle-nav-on", !!st.pane);
+    if (!nav || !st.pane) return;
+    var rows = nav.children.length;
+    var want = st.done + 1;
+    while (rows > want) { nav.removeChild(nav.lastChild); rows--; }
+    while (rows < want) {
+      var r = document.createElement("div");
+      r.className = "usmle-nav-row";
+      r.textContent = String(rows + 1);
+      nav.appendChild(r);
+      rows++;
+    }
+    for (var i = 0; i < nav.children.length; i++) {
+      nav.children[i].classList.toggle("current", i === st.done);
+    }
+    var cur = nav.children[st.done];
+    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest" });
+  }
+
   // ---- public API (called from the card script and from Python) ------------
   U.card = function (st) {
     U.on = true;
@@ -270,8 +295,8 @@
     observe();
     stripNight();
 
-    $("usmle-qtext").textContent =
-      "Exam Section " + st.section + " Item: " + st.item + " of " + st.total;
+    $("usmle-qtext").textContent = "Exam Section " + st.section;
+    renderNav(st);
     var countsEl = $("usmle-counts");
     if (st.counts && st.counts.length === 3) {
       var cls = ["usmle-c-new", "usmle-c-learn", "usmle-c-review"];
@@ -300,7 +325,7 @@
   U.off = function () {
     if (!U.on) return;
     U.on = false;
-    ["usmle-on", "usmle-q", "usmle-a", "usmle-uniform", "usmle-plain-cloze", "usmle-highlight", "usmle-paused"].forEach(function (c) {
+    ["usmle-on", "usmle-nav-on", "usmle-q", "usmle-a", "usmle-uniform", "usmle-plain-cloze", "usmle-highlight", "usmle-paused"].forEach(function (c) {
       html.classList.remove(c);
     });
     if (U.removedHtmlNight) {

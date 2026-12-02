@@ -1,6 +1,6 @@
 # USMLE Exam Look
 
-An Anki add-on that makes your flashcards look like the USMLE exam screen. Pick the decks you want, and when you review them you get the blue header with the item count and timer, a white page with plain Arial text, and the exam's row of buttons along the bottom.
+An Anki add-on that makes your flashcards look like the USMLE exam screen. Pick the decks you want, and when you review them you get the blue header with the block timer, a white page with plain Arial text, and the exam's row of buttons along the bottom.
 
 ![A flashcard shown in the exam layout](docs/question.png)
 
@@ -10,15 +10,15 @@ Your card's text goes where the question would be on the exam. There are no fake
 
 ## What you'll see
 
-- The header shows "Exam Section 1 Item: 12 of 40", a Mark box, and a Time Remaining countdown. A block is 40 cards and 60 minutes unless you change it, and the next block starts with a fresh clock.
-- If you have "Show remaining card count" turned on in Anki's preferences, your new, learning and review counts show next to the item number, in the same blue, red and green Anki uses.
-- Mark puts a flag on the card (red unless you pick another color), so you can pull up your marked cards later in the Browser by searching `flag:1`.
+- The header shows "Exam Section 1", a Mark box, and a Time Remaining countdown. A block is 40 cards and 60 minutes unless you change it, and after 40 cards you move on to Section 2 with a fresh clock.
+- If you have "Show remaining card count" turned on in Anki's preferences, your new, learning and review counts show next to the section number, in the same blue, red and green Anki uses.
+- Checking Mark marks the note in Anki, the same as pressing `*`. Search `tag:marked` in the Browser to find those cards later.
+- A narrow pane on the left lists the cards you've answered this session, one number per card, with the current card highlighted. Only cards you actually answer count, so burying, suspending or skipping a card doesn't add to it, and undoing an answer takes it back off. The list starts over when you leave the review screen.
 - Card text is black Arial on white, like the exam, even if you normally use night mode. Cloze answers show in plain black bold. If you want them highlighted in yellow, the way the exam marks the correct choice when you review a block, turn that on in the settings.
-- The bottom bar has Previous, Next, Lab Values, Calculator, Review, Help and Pause. Next shows the answer. Lab Values opens the standard USMLE reference ranges in a side panel. Pause stops the clock and hides the card until you resume. Review opens Anki's More menu (bury, suspend, edit and so on). Previous doesn't do anything, because Anki can't go back to the last card.
-- Once the answer is showing, Again, Hard, Good and Easy sit in the middle of the bottom bar with their next intervals.
+- The bottom bar has Decks on the left, which takes you back to the deck list. In the middle is Show Answer, and once the answer is showing, Again, Hard, Good and Easy with their next intervals. On the right are Lab Values, Calculator, More, Help and Pause. Lab Values opens the standard USMLE reference ranges in a side panel. More is Anki's usual More menu (bury, suspend, flag and so on). Pause stops the clock and hides the card until you resume.
 - Your keyboard shortcuts work the same as before. Space shows the answer and 1 to 4 grade the card.
 
-![The back of the card, with the answer highlighted and the grade buttons in the bottom bar](docs/answer.png)
+![The back of the card, with the grade buttons in the bottom bar](docs/answer.png)
 
 ![The Lab Values panel open next to a card](docs/lab-values.png)
 
@@ -34,15 +34,15 @@ You need Anki 2.1.50 or newer. I use it on Anki 25.09 on a Mac. It should work o
 
 Nothing changes until you choose decks. Go to Tools > USMLE Exam Look: Settings, check the decks you want, and click Save. Checking a deck also covers every deck inside it, so if all your medicine cards live under one parent deck, check that one.
 
-In the same window you can change the number of cards per block, the block time, the header text, which flag Mark sets, and the text size. Changes show up on the next card.
+In the same window you can change the number of cards per block, the block time, the header text, the text size, and whether the left pane shows. Changes show up on the next card.
 
 The header says "Practice Exam" by default. If you want it to match the real exam exactly, change the header title to "National Board of Medical Examiners®".
 
 ## Good to know
 
-- Every study session starts over at Exam Section 1, Item 1.
+- Every study session starts over at Exam Section 1.
 - Only the review screen changes. The Browser, card previews, and decks you didn't pick look the same as before.
-- Grading still goes through Anki's own buttons, so your scheduling is the same as without the add-on. Mark only changes the card's flag.
+- Grading still goes through Anki's own buttons, so your scheduling is the same as without the add-on. Mark only adds or removes Anki's "marked" tag.
 - It works with AnKing cards and with note types that force a dark background in night mode. Text that your note type colors on purpose, such as a hint or a highlighted term, keeps its color.
 - To turn it off for a while, uncheck Enabled in the settings. To remove it, go to Tools > Add-ons, select USMLE Exam Look, and click Delete.
 

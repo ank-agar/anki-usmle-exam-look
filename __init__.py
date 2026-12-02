@@ -3,17 +3,18 @@
 For cards from the decks picked in the settings (subdecks included), the
 reviewer is dressed up like the USMLE/NBME testing interface:
 
-  * the blue header: "Exam Section 1 Item: 12 of 40", the title, a Mark box
-    and a "Time Remaining" countdown for the block;
+  * the blue header: "Exam Section 1" with Anki's card counts, the title,
+    a Mark box (Anki's own mark) and a "Time Remaining" countdown;
+  * a pane on the left listing the cards answered so far this session;
   * a white page with the card's own content in black Arial 16px, where the
     question stem normally sits (no fake answer choices - it is still the
     flashcard, just in the exam's frame);
-  * the blue control bar along the bottom: Previous / Next, Lab Values (the
-    standard USMLE reference ranges), Calculator, Review, Help, Pause. Anki's own
-    grade buttons sit in the middle of it once the answer is shown.
+  * the blue control bar along the bottom: Decks, Show Answer (then Anki's
+    grade buttons), Lab Values (the standard USMLE reference ranges),
+    Calculator, More, Help, Pause.
 
 Nothing here touches scheduling: grading still goes through Anki's own
-"ease" commands, and Mark just toggles a card flag.
+"ease" commands, and Mark is Anki's own mark (the "marked" tag).
 """
 
 import json
@@ -36,7 +37,7 @@ DEFAULTS = {
     "block_minutes": 60,
     "header_title": "Practice Exam",
     "section_title": "",
-    "mark_flag": 1,
+    "show_progress_pane": True,
     "hide_anki_top_bar": True,
     "show_item_number": True,
     "uniform_text_size": True,
@@ -89,10 +90,17 @@ def is_exam_card(card, c: Optional[dict] = None) -> bool:
 
 class Session:
     def __init__(self) -> None:
-        self.items_done = 0
+        # ids of cards answered this session, in order (bury/suspend/skip
+        # never get here, only real answers)
+        self.answered: list = []
+        self.just_undid = False
         self.block_start: Optional[float] = None
         self.paused_total = 0.0
         self.paused_since: Optional[float] = None
+
+    @property
+    def items_done(self) -> int:
+        return len(self.answered)
 
     def block_size(self) -> int:
         return max(1, int(cfg().get("block_size", 40) or 40))
@@ -128,8 +136,9 @@ def _state_for(card, side: str, c: dict) -> dict:
         "side": side,
         "counts": counts,
         "countIdx": count_idx,
-        "item": S.items_done % size + 1,
-        "total": size,
+        "item": S.items_done + 1,
+        "done": S.items_done,
+        "pane": bool(c.get("show_progress_pane", True)),
         "section": S.items_done // size + 1,
         "title": c.get("header_title", ""),
         "sectionTitle": section_title,
@@ -137,8 +146,7 @@ def _state_for(card, side: str, c: dict) -> dict:
         "blockMs": float(c.get("block_minutes", 60) or 60) * 60_000.0,
         "pausedTotal": S.paused_total,
         "pausedSince": S.paused_since,
-        "marked": card.user_flag() == int(c.get("mark_flag", 1) or 0)
-        and int(c.get("mark_flag", 1) or 0) != 0,
+        "marked": card.note().has_tag("marked"),
         "labUrl": WEB + "lab-values.html",
         "uniform": bool(c.get("uniform_text_size", True)),
         "fontSize": int(c.get("font_size_px", 16) or 16),
@@ -165,6 +173,13 @@ def on_webview_will_set_content(web_content, context) -> None:
 def on_card_will_show(text: str, card, kind: str) -> str:
     if kind not in ("reviewQuestion", "reviewAnswer"):
         return text
+    if kind == "reviewQuestion" and S.just_undid:
+        # An undone answer brings that card back: take it off the list.
+        # Checked for every card (not just exam decks) so the flag can't
+        # linger and later pop a card that legitimately came back.
+        S.just_undid = False
+        if S.answered and S.answered[-1] == card.id:
+            S.answered.pop()
     c = cfg()
     if not is_exam_card(card, c):
         return text + "<script>window.USMLE&&USMLE.off();</script>"
@@ -186,7 +201,7 @@ def _sync_bars(side: str) -> None:
     on = is_exam_card(card, c)
     try:
         rev.bottom.web.eval(
-            f"window.USMLEBottom&&USMLEBottom.set({json.dumps({'on': on, 'side': side, 'paused': S.paused_since is not None, 'item': S.items_done % S.block_size() + 1})});"
+            f"window.USMLEBottom&&USMLEBottom.set({json.dumps({'on': on, 'side': side, 'paused': S.paused_since is not None})});"
         )
     except Exception:
         pass
@@ -218,12 +233,17 @@ def on_show_answer(card) -> None:
 def on_answer_card(reviewer, card, ease) -> None:
     if not is_exam_card(card):
         return
-    S.items_done += 1
+    S.answered.append(card.id)
     if S.items_done % S.block_size() == 0:
         # next card starts a fresh block with a full clock
         S.block_start = None
         S.paused_total = 0.0
         S.paused_since = None
+
+
+def on_undo(changes) -> None:
+    if mw.state == "review":
+        S.just_undid = True
 
 
 def on_state_did_change(new_state: str, old_state: str) -> None:
@@ -244,7 +264,7 @@ def _toggle_pause() -> None:
     paused = S.paused_since is not None
     side = "a" if mw.reviewer.state == "answer" else "q"
     mw.reviewer.bottom.web.eval(
-        f"window.USMLEBottom&&USMLEBottom.set({json.dumps({'on': True, 'side': side, 'paused': paused, 'item': S.items_done % S.block_size() + 1})});"
+        f"window.USMLEBottom&&USMLEBottom.set({json.dumps({'on': True, 'side': side, 'paused': paused})});"
     )
     mw.reviewer.web.eval(
         "window.USMLE&&USMLE.setPaused(%s,%s,%s);"
@@ -259,12 +279,14 @@ def on_js_message(handled, message, context):
         return handled
     command = message[len("usmle:"):]
     rev = mw.reviewer
+    if command == "decks":
+        mw.moveToState("deckBrowser")
+        return (True, None)
     if rev.card is None:
         return (True, None)
     if command == "mark":
-        flag = int(cfg().get("mark_flag", 1) or 0)
-        if flag:
-            rev.set_flag_on_current_card(flag)
+        # Anki's own Mark (the * shortcut): adds/removes the "marked" tag
+        rev.toggle_mark_on_current_note()
     elif command in ("lab", "calc", "help"):
         rev.web.eval(f"window.USMLE&&USMLE.toggle({json.dumps(command)});")
     elif command == "pause":
@@ -278,6 +300,7 @@ gui_hooks.reviewer_did_show_question.append(on_show_question)
 gui_hooks.reviewer_did_show_answer.append(on_show_answer)
 gui_hooks.reviewer_did_answer_card.append(on_answer_card)
 gui_hooks.state_did_change.append(on_state_did_change)
+gui_hooks.state_did_undo.append(on_undo)
 gui_hooks.webview_did_receive_js_message.append(on_js_message)
 
 
