@@ -127,7 +127,7 @@ PROBE = r"""
     text: cs('#text',P), cloze: cs('.cloze',P), extra: cs('#extra',P), h3: cs('h3',P),
     sup: cs('sup',P), pretty: cs('.prettify-flashcard',P.concat(['boxShadow','borderRadius'])),
     seq: cs('.usmle-seq',P), lab: cs('#usmle-lab',P), calc: cs('#usmle-calc',P),
-    pause: cs('#usmle-pause',P), qa: cs('#qa',['visibility','opacity']), op: [getComputedStyle(document.documentElement).opacity, getComputedStyle(document.body).opacity, getComputedStyle(document.body).filter, (document.getElementById('usmle-header')? getComputedStyle(document.getElementById('usmle-header')).opacity : null)], overlays: [].filter.call(document.querySelectorAll('body > *'), function(e){var c=getComputedStyle(e); return c.position==='fixed' && c.display!=='none';}).map(function(e){return e.id||e.className||e.tagName}), fa: cs('.fa',['fontFamily'])
+    pause: cs('#usmle-pause',P), paused: document.documentElement.classList.contains('usmle-paused'), qa: cs('#qa',['visibility','opacity']), op: [getComputedStyle(document.documentElement).opacity, getComputedStyle(document.body).opacity, getComputedStyle(document.body).filter, (document.getElementById('usmle-header')? getComputedStyle(document.getElementById('usmle-header')).opacity : null)], overlays: [].filter.call(document.querySelectorAll('body > *'), function(e){var c=getComputedStyle(e); return c.position==='fixed' && c.display!=='none';}).map(function(e){return e.id||e.className||e.tagName}), fa: cs('.fa',['fontFamily'])
   });
 })()
 """
@@ -189,7 +189,13 @@ def steps():
                                                    "['7','×','6','='].forEach(function(t){document.querySelector('#usmle-calc button[data-t=\"'+t+'\"]').click()});"))),
         ("05-pause", lambda: (mw.reviewer.web.eval("USMLE.toggle('calc', false)"), mw.reviewer.web.eval("pycmd('usmle:pause')"))),
         ("06-mark", lambda: (mw.reviewer.web.eval("pycmd('usmle:pause')"), mw.reviewer.web.eval("document.getElementById('usmle-mark').click()"))),
-        ("07-q2", lambda: mw.reviewer._answerCard(3)),
+        ("06b-star", lambda: mw.reviewer.toggle_mark_on_current_note()),
+        ("06c-paused-grade", lambda: (mw.reviewer.web.eval("pycmd('usmle:pause')"), later(400, lambda: mw.reviewer._answerCard(3)))),
+        ("06d-resume", lambda: mw.reviewer.web.eval("pycmd('usmle:pause')")),
+        ("06e-calc-key", lambda: (mw.reviewer.bottom.web.eval("document.getElementById('ucp-calc').click()"), later(400, lambda: mw.reviewer._answerCard(3)))),
+        # calculator still open: a click on Good must still grade
+        ("07-q2", lambda: mw.reviewer.bottom.web.eval("document.querySelectorAll('#ucp-mid .ucp-btn')[2].click()")),
+        ("07a-calc-closed", lambda: mw.reviewer.web.eval("document.querySelector('[data-close=calc]').click()")),
         ("07u-undo", lambda: (__import__('aqt.operations.collection', fromlist=['undo']).undo(parent=mw), later(800, mw.reviewer.refresh_if_needed))),
         ("07v-answer", lambda: mw.reviewer._getTypedAnswer()),
         ("07w-reanswer", lambda: mw.reviewer._answerCard(3)),
@@ -198,6 +204,7 @@ def steps():
         ("10-a3", lambda: mw.reviewer._getTypedAnswer()),
         ("11-control", lambda: mw.reviewer._answerCard(3)),
         ("13-decks", lambda: mw.reviewer.bottom.web.eval("document.getElementById('ucp-decks').click()")),
+        ("14-reenter", lambda: (mw.col.decks.select(mw.col.decks.id("Test")), mw.moveToState("review"))),
     ]
 
     def run(i):
@@ -228,7 +235,7 @@ def finish():
 
 def on_open():
     try:
-        mw.resize(1440, 900)
+        mw.resize(int(os.environ.get("USMLE_TEST_WIDTH", "1440")), 900)
         mw.pm.set_theme(Theme.DARK)
         theme_manager.apply_style()
         build_collection()

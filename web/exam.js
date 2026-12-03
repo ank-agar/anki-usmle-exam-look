@@ -113,7 +113,9 @@
     });
     wrap.querySelectorAll("[data-close]").forEach(function (b) {
       b.addEventListener("click", function () {
-        U.toggle(b.getAttribute("data-close"), false);
+        var name = b.getAttribute("data-close");
+        U.toggle(name, false);
+        if (name === "calc") send("calc-closed");
       });
     });
     wrap.querySelector(".usmle-resume").addEventListener("click", function () {
@@ -294,6 +296,16 @@
     html.style.setProperty("--usmle-font-size", (st.fontSize || 16) + "px");
     observe();
     stripNight();
+    // Anki redraws its own mark star via _drawMark (the * shortcut, More >
+    // Mark); keep the header's Mark box in step with it.
+    if (typeof window._drawMark === "function" && !window._drawMark.usmleWrapped) {
+      var origDrawMark = window._drawMark;
+      window._drawMark = function (marked) {
+        origDrawMark.apply(this, arguments);
+        if (U.on) setMarked(marked);
+      };
+      window._drawMark.usmleWrapped = true;
+    }
 
     $("usmle-qtext").textContent = "Exam Section " + st.section;
     renderNav(st);

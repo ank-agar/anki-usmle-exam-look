@@ -92,7 +92,7 @@
       b.title = (orig.getAttribute("title") || "") + (ivl ? "  (" + ivl + ")" : "");
       b.innerHTML = gradeIcon(n) + "<span>" + label + (ivl ? '<span class="ucp-ivl">' + ivl + "</span>" : "") + "</span>";
       b.addEventListener("click", function () {
-        cmd("ease" + n);
+        cmd("usmle:ease" + n);
       });
       mid.appendChild(b);
     });

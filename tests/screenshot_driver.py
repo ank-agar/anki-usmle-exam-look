@@ -169,7 +169,7 @@ def finish():
 
 def on_open():
     try:
-        mw.resize(1440, 900)
+        mw.resize(int(os.environ.get("USMLE_TEST_WIDTH", "1440")), 900)
         mw.pm.set_theme(Theme.DARK)
         theme_manager.apply_style()
         build_collection()

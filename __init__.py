@@ -23,6 +23,7 @@ from typing import Optional
 
 from aqt import gui_hooks, mw
 from aqt.qt import QAction, QWidget, qconnect
+from aqt.utils import tooltip
 from aqt.reviewer import Reviewer, ReviewerBottomBar
 
 ADDON = __name__
@@ -94,6 +95,11 @@ class Session:
         # never get here, only real answers)
         self.answered: list = []
         self.just_undid = False
+        # id of the exam card on screen (a filtered-deck card moves back to
+        # its home deck when answered, so re-checking the deck then fails)
+        self.shown_exam_cid = None
+        self.calc_open = False
+        self.allow_click_grade = False
         self.block_start: Optional[float] = None
         self.paused_total = 0.0
         self.paused_since: Optional[float] = None
@@ -182,8 +188,11 @@ def on_card_will_show(text: str, card, kind: str) -> str:
             S.answered.pop()
     c = cfg()
     if not is_exam_card(card, c):
+        S.shown_exam_cid = None
+        S.calc_open = False
         return text + "<script>window.USMLE&&USMLE.off();</script>"
     side = "q" if kind == "reviewQuestion" else "a"
+    S.shown_exam_cid = card.id
     state = _state_for(card, side, c)
     script = f"<script>window.USMLE&&USMLE.card({json.dumps(state)});</script>"
     seq = ""
@@ -210,7 +219,7 @@ def _sync_bars(side: str) -> None:
         # undone by its hover logic; hide the widget itself instead.
         if QWidget.isVisible(mw.toolbarWeb):
             QWidget.hide(mw.toolbarWeb)
-        _toolbar_hidden_by_us = True
+            _toolbar_hidden_by_us = True
     else:
         _restore_toolbar()
 
@@ -230,8 +239,26 @@ def on_show_answer(card) -> None:
     _sync_bars("a")
 
 
+def will_answer_card(ease_tuple, reviewer, card):
+    """Keep grades from landing while the exam UI says they shouldn't:
+    paused (the card is hidden), or typing into the calculator (Anki's 1-4
+    shortcuts would grade the card). Clicking a grade button still works."""
+    proceed, ease = ease_tuple
+    if not proceed or S.shown_exam_cid != card.id:
+        return ease_tuple
+    clicked = S.allow_click_grade
+    S.allow_click_grade = False
+    if S.paused_since is not None:
+        tooltip("Paused. Resume to keep going.")
+        return (False, ease)
+    if S.calc_open and not clicked:
+        tooltip("Close the calculator to grade with the keyboard.")
+        return (False, ease)
+    return ease_tuple
+
+
 def on_answer_card(reviewer, card, ease) -> None:
-    if not is_exam_card(card):
+    if card.id != S.shown_exam_cid:
         return
     S.answered.append(card.id)
     if S.items_done % S.block_size() == 0:
@@ -242,25 +269,47 @@ def on_answer_card(reviewer, card, ease) -> None:
 
 
 def on_undo(changes) -> None:
-    if mw.state == "review":
+    # only an undone answer should take a card back off the list
+    try:
+        undid_answer = changes.operation == mw.col.tr.actions_answer_card()
+    except Exception:
+        undid_answer = False
+    if mw.state == "review" and undid_answer:
         S.just_undid = True
 
 
-def on_state_did_change(new_state: str, old_state: str) -> None:
+def on_state_will_change(new_state: str, old_state: str) -> None:
+    # state_will_change fires before Anki draws the first card of the
+    # session (state_did_change fires after), so reset here
     if new_state == "review" and old_state != "review":
         global S
         S = Session()
+
+
+def on_state_did_change(new_state: str, old_state: str) -> None:
     if old_state == "review" and new_state != "review":
         _restore_toolbar()
 
 
 def _toggle_pause() -> None:
     now = _now_ms()
+    rev = mw.reviewer
     if S.paused_since is None:
         S.paused_since = now
+        try:
+            rev._clear_auto_advance_timers()
+        except Exception:
+            pass
     else:
-        S.paused_total += now - S.paused_since
+        paused_ms = now - S.paused_since
+        S.paused_total += paused_ms
         S.paused_since = None
+        # Anki times each answer from card.timer_started; leave the pause out
+        try:
+            if rev.card is not None and rev.card.timer_started:
+                rev.card.timer_started += paused_ms / 1000.0
+        except Exception:
+            pass
     paused = S.paused_since is not None
     side = "a" if mw.reviewer.state == "answer" else "q"
     mw.reviewer.bottom.web.eval(
@@ -288,7 +337,15 @@ def on_js_message(handled, message, context):
         # Anki's own Mark (the * shortcut): adds/removes the "marked" tag
         rev.toggle_mark_on_current_note()
     elif command in ("lab", "calc", "help"):
+        if command == "calc":
+            S.calc_open = not S.calc_open
         rev.web.eval(f"window.USMLE&&USMLE.toggle({json.dumps(command)});")
+    elif command == "calc-closed":
+        S.calc_open = False
+    elif command.startswith("ease") and command[4:].isdigit():
+        if rev.state == "answer":
+            S.allow_click_grade = True
+            rev._answerCard(int(command[4:]))
     elif command == "pause":
         _toggle_pause()
     return (True, None)
@@ -299,7 +356,9 @@ gui_hooks.card_will_show.append(on_card_will_show)
 gui_hooks.reviewer_did_show_question.append(on_show_question)
 gui_hooks.reviewer_did_show_answer.append(on_show_answer)
 gui_hooks.reviewer_did_answer_card.append(on_answer_card)
+gui_hooks.state_will_change.append(on_state_will_change)
 gui_hooks.state_did_change.append(on_state_did_change)
+gui_hooks.reviewer_will_answer_card.append(will_answer_card)
 gui_hooks.state_did_undo.append(on_undo)
 gui_hooks.webview_did_receive_js_message.append(on_js_message)
 
@@ -312,6 +371,9 @@ gui_hooks.webview_did_receive_js_message.append(on_js_message)
 def open_settings() -> None:
     from .settings_dialog import SettingsDialog
 
+    if mw.col is None:
+        tooltip("Open a profile first.")
+        return
     dialog = SettingsDialog(mw, cfg(), sorted(d.name for d in mw.col.decks.all_names_and_ids()))
     if dialog.exec():
         mw.addonManager.writeConfig(ADDON, dialog.result_config())
